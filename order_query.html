@@ -1,0 +1,1351 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>會員訂單查詢系統 - 智慧自動化平台</title>
+  
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Noto+Sans+TC:wght@300;400;500;700&display=swap" rel="stylesheet">
+  
+  <style>
+    :root {
+      --primary-color: #6366f1;
+      --primary-hover: #4f46e5;
+      --bg-gradient-start: #0f172a;
+      --bg-gradient-end: #1e1b4b;
+      --card-bg: rgba(30, 41, 59, 0.7);
+      --card-border: rgba(255, 255, 255, 0.08);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      
+      /* Category Colors */
+      --color-3c: linear-gradient(135deg, #3b82f6, #1d4ed8);
+      --color-home: linear-gradient(135deg, #f97316, #c2410c);
+      --color-fashion: linear-gradient(135deg, #ec4899, #be185d);
+      --color-food: linear-gradient(135deg, #10b981, #047857);
+      --color-beauty: linear-gradient(135deg, #8b5cf6, #6d28d9);
+      --color-default: linear-gradient(135deg, #64748b, #475569);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Outfit', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: linear-gradient(135deg, var(--bg-gradient-start), var(--bg-gradient-end));
+      background-attachment: fixed;
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 40px 20px;
+      overflow-x: hidden;
+    }
+
+    /* Ambient background glow */
+    .glow-bg {
+      position: absolute;
+      width: 600px;
+      height: 600px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(99, 102, 241, 0.15) 0%, rgba(0,0,0,0) 70%);
+      top: -100px;
+      left: calc(50% - 300px);
+      z-index: -1;
+      pointer-events: none;
+      animation: pulse 8s infinite alternate;
+    }
+
+    @keyframes pulse {
+      0% { transform: scale(1); opacity: 0.8; }
+      100% { transform: scale(1.1); opacity: 1; }
+    }
+
+    .container {
+      width: 100%;
+      max-width: 800px;
+      z-index: 1;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 40px;
+    }
+
+    h1 {
+      font-size: 2.5rem;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      background: linear-gradient(to right, #a5b4fc, #818cf8, #6366f1);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 10px;
+    }
+
+    .subtitle {
+      color: var(--text-muted);
+      font-size: 1.05rem;
+      font-weight: 300;
+    }
+
+    /* Search Box */
+    .search-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      padding: 30px;
+      backdrop-filter: blur(16px);
+      box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.5);
+      margin-bottom: 30px;
+      transition: border-color 0.3s ease;
+    }
+
+    .search-card:focus-within {
+      border-color: rgba(99, 102, 241, 0.4);
+    }
+
+    .form-group {
+      display: flex;
+      gap: 15px;
+      flex-wrap: wrap;
+    }
+
+    .input-wrapper {
+      position: relative;
+      flex: 1;
+      min-width: 250px;
+    }
+
+    .input-wrapper input {
+      width: 100%;
+      padding: 16px 20px 16px 45px;
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      color: #fff;
+      font-size: 1.05rem;
+      transition: all 0.3s ease;
+      outline: none;
+    }
+
+    .input-wrapper input:focus {
+      border-color: var(--primary-color);
+      box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.15);
+      background: rgba(15, 23, 42, 0.8);
+    }
+
+    .input-wrapper svg {
+      position: absolute;
+      left: 15px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      width: 20px;
+      height: 20px;
+      pointer-events: none;
+      transition: color 0.3s ease;
+    }
+
+    .input-wrapper input:focus + svg {
+      color: var(--primary-color);
+    }
+
+    .search-btn {
+      padding: 16px 30px;
+      background: linear-gradient(135deg, var(--primary-color), #4f46e5);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      font-size: 1.05rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 4px 15px rgba(99, 102, 241, 0.3);
+    }
+
+    .search-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(99, 102, 241, 0.4);
+      filter: brightness(1.1);
+    }
+
+    .search-btn:active {
+      transform: translateY(1px);
+    }
+
+    .search-btn svg {
+      width: 18px;
+      height: 18px;
+    }
+
+    /* Mode selector */
+    .mode-container {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 15px;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      gap: 8px;
+      align-items: center;
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 38px;
+      height: 20px;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: #334155;
+      transition: .4s;
+      border-radius: 20px;
+    }
+
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 14px;
+      width: 14px;
+      left: 3px;
+      bottom: 3px;
+      background-color: white;
+      transition: .4s;
+      border-radius: 50%;
+    }
+
+    input:checked + .slider {
+      background-color: var(--primary-color);
+    }
+
+    input:checked + .slider:before {
+      transform: translateX(18px);
+    }
+
+    /* Results */
+    .results-container {
+      min-height: 200px;
+      position: relative;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--text-muted);
+      border: 2px dashed rgba(255,255,255,0.05);
+      border-radius: 20px;
+      background: rgba(30, 41, 59, 0.3);
+    }
+
+    .empty-state svg {
+      width: 64px;
+      height: 64px;
+      margin-bottom: 15px;
+      stroke-width: 1.5;
+      opacity: 0.5;
+    }
+
+    .empty-state p {
+      font-size: 1.05rem;
+    }
+
+    /* Order Card */
+    .order-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 24px;
+      margin-bottom: 20px;
+      backdrop-filter: blur(16px);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+      animation: slideIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      opacity: 0;
+      transform: translateY(20px);
+    }
+
+    @keyframes slideIn {
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .order-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .order-id-badge {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .order-id-badge .label {
+      font-size: 0.8rem;
+      background: rgba(255, 255, 255, 0.1);
+      padding: 4px 8px;
+      border-radius: 6px;
+      color: var(--text-muted);
+      font-family: 'Outfit', sans-serif;
+    }
+
+    .order-id-value {
+      font-family: 'Outfit', sans-serif;
+      font-weight: 700;
+      color: #fff;
+      font-size: 1.15rem;
+      letter-spacing: 0.5px;
+    }
+
+    .status-group {
+      display: flex;
+      gap: 8px;
+    }
+
+    .badge {
+      padding: 6px 12px;
+      border-radius: 30px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    }
+
+    .badge.cat-3c { background: var(--color-3c); }
+    .badge.cat-home { background: var(--color-home); }
+    .badge.cat-fashion { background: var(--color-fashion); }
+    .badge.cat-food { background: var(--color-food); }
+    .badge.cat-beauty { background: var(--color-beauty); }
+    .badge.cat-default { background: var(--color-default); }
+
+    .audit-badge {
+      background: rgba(16, 185, 129, 0.15);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      padding: 5px 12px;
+      border-radius: 30px;
+      font-size: 0.8rem;
+      font-weight: 500;
+    }
+
+    .audit-badge.pending {
+      background: rgba(245, 158, 11, 0.15);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.3);
+    }
+
+    .order-body {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 20px;
+    }
+
+    .info-item {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .info-label {
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      font-weight: 500;
+    }
+
+    .info-value {
+      color: #fff;
+      font-size: 1.05rem;
+      font-weight: 600;
+    }
+
+    .info-value.amount {
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: #f43f5e;
+    }
+
+    .info-value.amount::before {
+      content: "NT$ ";
+      font-size: 1rem;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .info-item.full-width {
+      grid-column: 1 / -1;
+    }
+
+    /* Skeleton Loader */
+    .skeleton-card {
+      background: rgba(30, 41, 59, 0.4);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 24px;
+      margin-bottom: 20px;
+      pointer-events: none;
+    }
+
+    .skeleton-line {
+      background: linear-gradient(90deg, rgba(255,255,255,0.05) 25%, rgba(255,255,255,0.1) 50%, rgba(255,255,255,0.05) 75%);
+      background-size: 200% 100%;
+      animation: loading 1.5s infinite;
+      border-radius: 4px;
+    }
+
+    @keyframes loading {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    .skeleton-header {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+
+    /* Error alert */
+    .error-card {
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid rgba(239, 68, 68, 0.3);
+      border-radius: 16px;
+      padding: 24px;
+      margin-bottom: 20px;
+      color: #fca5a5;
+    }
+
+    .error-card h3 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .error-card p {
+      font-size: 0.95rem;
+      line-height: 1.6;
+      margin-bottom: 15px;
+    }
+
+    .fallback-btn {
+      background: #ef4444;
+      color: #fff;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s ease;
+      font-size: 0.9rem;
+    }
+
+    .fallback-btn:hover {
+      background: #dc2626;
+    }
+
+    footer {
+      text-align: center;
+      margin-top: 40px;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+    }
+
+    footer a {
+      color: var(--primary-color);
+      text-decoration: none;
+    }
+
+    footer a:hover {
+      text-decoration: underline;
+    }
+
+    /* Nav Tabs */
+    .nav-tabs {
+      display: flex;
+      justify-content: center;
+      gap: 15px;
+      margin-bottom: 30px;
+    }
+
+    .tab-btn {
+      padding: 12px 24px;
+      background: rgba(30, 41, 59, 0.6);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      color: var(--text-muted);
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tab-btn svg {
+      width: 18px;
+      height: 18px;
+    }
+
+    .tab-btn:hover {
+      color: #fff;
+      background: rgba(30, 41, 59, 0.9);
+    }
+
+    .tab-btn.active {
+      background: linear-gradient(135deg, var(--primary-color), #4f46e5);
+      color: #fff;
+      border-color: transparent;
+      box-shadow: 0 4px 15px rgba(99, 102, 241, 0.3);
+    }
+
+    .tab-content {
+      display: none;
+    }
+
+    .tab-content.active {
+      display: block;
+    }
+
+    /* Add Order Form Grid */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+
+    .form-field {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .form-field label {
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .form-field input {
+      width: 100%;
+      padding: 14px 16px;
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      color: #fff;
+      font-size: 1rem;
+      transition: all 0.3s ease;
+      outline: none;
+    }
+
+    .form-field input:focus {
+      border-color: var(--primary-color);
+      box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.15);
+      background: rgba(15, 23, 42, 0.8);
+    }
+
+    .submit-btn {
+      width: 100%;
+      padding: 16px;
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      font-size: 1.05rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3);
+      margin-top: 10px;
+    }
+
+    .submit-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(16, 185, 129, 0.4);
+      filter: brightness(1.1);
+    }
+
+    .submit-btn:active {
+      transform: translateY(1px);
+    }
+
+    .submit-btn svg {
+      width: 20px;
+      height: 20px;
+    }
+
+    /* Notification Alert */
+    .alert-card {
+      border-radius: 12px;
+      padding: 16px 20px;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 0.95rem;
+      animation: fadeIn 0.3s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .alert-card.success {
+      background: rgba(16, 185, 129, 0.15);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      color: #34d399;
+    }
+
+    .alert-card.error {
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid rgba(239, 68, 68, 0.3);
+      color: #fca5a5;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="glow-bg"></div>
+
+  <div class="container">
+    <header>
+      <h1 id="main-heading">會員訂單管理系統</h1>
+      <div class="subtitl      <!-- 頁籤切換 -->
+    <nav class="nav-tabs">
+      <button class="tab-btn active" onclick="switchTab('query-tab', this)">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.637 10.637z" />
+        </svg>
+        查詢訂單
+      </button>
+      <button class="tab-btn" onclick="switchTab('add-tab', this)">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+        </svg>
+        新增訂單
+      </button>
+      <button class="tab-btn" id="edit-tab-btn" onclick="switchTab('edit-tab', this)">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10" />
+        </svg>
+        修改訂單
+      </button>
+      <button class="tab-btn" id="delete-tab-btn" onclick="switchTab('delete-tab', this)">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
+        </svg>
+        刪除訂單
+      </button>
+    </nav>
+
+    <main>
+      <!-- 分頁一：查詢訂單 -->
+      <div id="query-tab" class="tab-content active">
+        <!-- 搜尋卡片 -->
+        <section class="search-card">
+          <form id="search-form" onsubmit="handleSearch(event)">
+            <div class="form-group">
+              <div class="input-wrapper">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
+                </svg>
+                <input type="text" id="user-id-input" placeholder="輸入會員 ID (可留空查詢全部)">
+              </div>
+              <button type="submit" id="search-btn" class="search-btn">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.637 10.637z" />
+                </svg>
+                立即查詢
+              </button>
+            </div>
+          </form>
+
+          <div class="mode-container">
+            <span>啟用測試模擬資料 (當連線被阻擋時)</span>
+            <label class="switch">
+              <input type="checkbox" id="mock-toggle">
+              <span class="slider"></span>
+            </label>
+          </div>
+        </section>
+
+        <!-- 結果展示區 -->
+        <section id="results-section" class="results-container">
+          <!-- 初始空狀態 -->
+          <div class="empty-state" id="empty-state">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.637 10.637z" />
+            </svg>
+            <p>尚未進行查詢。點擊「立即查詢」可取得會員或全量訂單。</p>
+          </div>
+        </section>
+      </div>
+
+      <!-- 分頁二：新增訂單 -->
+      <div id="add-tab" class="tab-content">
+        <section class="search-card">
+          <div id="post-alert"></div>
+          <form id="add-order-form" onsubmit="handleAddOrder(event)">
+            <div class="form-grid">
+              <div class="form-field">
+                <label for="order-id">訂單 ID</label>
+                <input type="text" id="order-id" placeholder="例如: ORD2026088" required>
+              </div>
+              <div class="form-field">
+                <label for="user-id">人員 ID (會員 ID)</label>
+                <input type="text" id="user-id" placeholder="例如: 10" required>
+              </div>
+              <div class="form-field">
+                <label for="user-name">人員姓名</label>
+                <input type="text" id="user-name" placeholder="例如: 謝佩珊" required>
+              </div>
+              <div class="form-field">
+                <label for="product-name">購買商品</label>
+                <input type="text" id="product-name" placeholder="例如: 無線降噪耳機" required>
+              </div>
+              <div class="form-field" style="grid-column: 1 / -1;">
+                <label for="order-amount">購買金額 (NT$)</label>
+                <input type="number" id="order-amount" placeholder="例如: 2500" min="0" step="1" required>
+              </div>
+            </div>
+
+            <button type="submit" id="add-submit-btn" class="submit-btn">
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876L5.999 12zm0 0h7.5" />
+              </svg>
+              新增訂單資料
+            </button>
+          </form>
+        </section>
+      </div>
+
+      <!-- 分頁三：修改訂單 -->
+      <div id="edit-tab" class="tab-content">
+        <section class="search-card">
+          <div id="edit-post-alert"></div>
+          <form id="edit-order-form" onsubmit="handleEditOrder(event)">
+            <div class="form-grid">
+              <div class="form-field" style="grid-column: 1 / -1;">
+                <label for="edit-order-id" style="color: #a5b4fc;">指定修改的訂單 ID (Required Key)</label>
+                <input type="text" id="edit-order-id" placeholder="請輸入欲修改之訂單 ID (例如: ORD2026026)" required style="border-color: rgba(99, 102, 241, 0.5);">
+              </div>
+              <div class="form-field">
+                <label for="edit-user-id">人員 ID (會員 ID)</label>
+                <input type="text" id="edit-user-id" placeholder="輸入更新的人員 ID" required>
+              </div>
+              <div class="form-field">
+                <label for="edit-user-name">人員姓名</label>
+                <input type="text" id="edit-user-name" placeholder="輸入更新的人員姓名" required>
+              </div>
+              <div class="form-field">
+                <label for="edit-product-name">購買商品</label>
+                <input type="text" id="edit-product-name" placeholder="輸入更新的商品名稱" required>
+              </div>
+              <div class="form-field">
+                <label for="edit-order-amount">購買金額 (NT$)</label>
+                <input type="number" id="edit-order-amount" placeholder="輸入更新的金額" min="0" step="1" required>
+              </div>
+            </div>
+
+            <button type="submit" id="edit-submit-btn" class="submit-btn" style="background: linear-gradient(135deg, #6366f1, #4f46e5); box-shadow: 0 4px 15px rgba(99, 102, 241, 0.3);">
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10" />
+              </svg>
+              確認送出修改
+            </button>
+          </form>
+        </section>
+      </div>
+
+      <!-- 分頁四：刪除訂單 -->
+      <div id="delete-tab" class="tab-content">
+        <section class="search-card" style="border-color: rgba(239, 68, 68, 0.3);">
+          <div id="delete-post-alert"></div>
+          <form id="delete-order-form" onsubmit="handleDeleteOrder(event)">
+            <div class="form-grid">
+              <div class="form-field" style="grid-column: 1 / -1;">
+                <label for="delete-order-id" style="color: #fca5a5;">欲刪除的訂單 ID (order_id)</label>
+                <input type="text" id="delete-order-id" placeholder="請輸入要刪除的訂單 ID (例如: ORD2026026)" required style="border-color: rgba(239, 68, 68, 0.4);">
+              </div>
+            </div>
+
+            <button type="submit" id="delete-submit-btn" class="submit-btn" style="background: linear-gradient(135deg, #ef4444, #dc2626); box-shadow: 0 4px 15px rgba(239, 68, 68, 0.3);">
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
+              </svg>
+              確認刪除該訂單
+            </button>
+          </form>
+        </section>
+      </div>
+    </main>
+
+    <footer>
+      n8n 自動化 AI 分類介面 © 2026. Powered by Gemini Flash & n8n.
+    </footer>
+  </div>
+
+  <!-- JavaScript -->
+  <script>
+    // 頁籤切換邏輯
+    function switchTab(tabId, btnElement) {
+      document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+
+      document.getElementById(tabId).classList.add('active');
+      if (btnElement) {
+        btnElement.classList.add('active');
+      }
+    }
+
+    // 填入修改表單並切換頁籤
+    function populateEditForm(orderId, userId, name, product, amount) {
+      document.getElementById('edit-order-id').value = orderId;
+      document.getElementById('edit-user-id').value = userId;
+      document.getElementById('edit-user-name').value = name;
+      document.getElementById('edit-product-name').value = product;
+      document.getElementById('edit-order-amount').value = amount;
+
+      const editBtn = document.getElementById('edit-tab-btn');
+      switchTab('edit-tab', editBtn);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // 填入刪除表單並切換頁籤
+    function populateDeleteForm(orderId) {
+      document.getElementById('delete-order-id').value = orderId;
+      const deleteBtn = document.getElementById('delete-tab-btn');
+      switchTab('delete-tab', deleteBtn);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // 預設的模擬測試資料，方便 CORS 被阻擋時體驗
+    const MOCK_DATA = {
+      "10": [
+        {
+          "row_number": 27,
+          "order_id": "ORD2026026",
+          "user_id": 10,
+          "name": "謝佩珊",
+          "order": "溫和柔敏高效卸妝水",
+          "分類": "美妝保健",
+          "money": 580,
+          "審核": ""
+        },
+        {
+          "row_number": 35,
+          "order_id": "ORD2026035",
+          "user_id": 10,
+          "name": "謝佩珊",
+          "order": "Sony WH-1000XM5 耳機",
+          "分類": "3C電子",
+          "money": 9900,
+          "審核": "已核准"
+        }
+      ],
+      "all": [
+        {
+          "row_number": 27,
+          "order_id": "ORD2026026",
+          "user_id": 10,
+          "name": "謝佩珊",
+          "order": "溫和柔敏高效卸妝水",
+          "分類": "美妝保健",
+          "money": 580,
+          "審核": ""
+        },
+        {
+          "row_number": 35,
+          "order_id": "ORD2026035",
+          "user_id": 10,
+          "name": "謝佩珊",
+          "order": "Sony WH-1000XM5 耳機",
+          "分類": "3C電子",
+          "money": 9900,
+          "審核": "已核准"
+        },
+        {
+          "row_number": 1,
+          "order_id": "ORD2026999",
+          "user_id": 99,
+          "name": "林大華",
+          "order": "戶外防水雙人帳篷",
+          "分類": "居家生活",
+          "money": 4200,
+          "審核": "處理中"
+        }
+      ]
+    };
+
+    // 分類 Badge CSS 樣式映射
+    function getCategoryClass(category) {
+      if (!category) return 'cat-default';
+      if (category.includes('3C') || category.toLowerCase().includes('3c') || category.includes('電子')) return 'cat-3c';
+      if (category.includes('居家') || category.includes('生活') || category.includes('家')) return 'cat-home';
+      if (category.includes('服飾') || category.includes('鞋') || category.includes('包')) return 'cat-fashion';
+      if (category.includes('食品') || category.includes('飲料') || category.includes('食')) return 'cat-food';
+      if (category.includes('美妝') || category.includes('個護') || category.includes('保養') || category.includes('保健')) return 'cat-beauty';
+      return 'cat-default';
+    }
+
+    async function handleSearch(event) {
+      event.preventDefault();
+      
+      const userIdInput = document.getElementById('user-id-input');
+      const userId = userIdInput.value.trim();
+      const resultsSection = document.getElementById('results-section');
+      const useMock = document.getElementById('mock-toggle').checked;
+
+      // 1. 展示骨架屏 (Skeleton) 載入效果
+      showSkeleton(resultsSection);
+
+      // 模擬一點載入時間，讓動畫更具實感
+      await new Promise(resolve => setTimeout(resolve, 600));
+
+      // 2. 獲取資料
+      if (useMock) {
+        // 使用模擬測試資料
+        const data = userId ? (MOCK_DATA[userId] || []) : MOCK_DATA["all"];
+        renderOrders(data, resultsSection);
+      } else {
+        // 發送真實 API 請求 (GET 功能 webhook: ff503099-2017-4594-b7ee-bdc8b1c3a7b3)
+        let apiUrl = `https://nvnhex3e.roamerhost.com/webhook/ff503099-2017-4594-b7ee-bdc8b1c3a7b3`;
+        if (userId) {
+          apiUrl += `?user_id=${encodeURIComponent(userId)}`;
+        }
+        
+        try {
+          const response = await fetch(apiUrl, { method: 'GET' });
+          if (!response.ok) {
+            throw new Error(`HTTP Error status: ${response.status}`);
+          }
+          const data = await response.json();
+          renderOrders(data, resultsSection);
+        } catch (error) {
+          console.error("API Fetch Error:", error);
+          showErrorCard(error, userId, resultsSection);
+        }
+      }
+    }
+
+    // 處理新增訂單 (POST Webhook: 6d5fc545-5566-48bd-9499-ecff19a53cf2)
+    async function handleAddOrder(event) {
+      event.preventDefault();
+
+      const orderId = document.getElementById('order-id').value.trim();
+      const userId = document.getElementById('user-id').value.trim();
+      const userName = document.getElementById('user-name').value.trim();
+      const productName = document.getElementById('product-name').value.trim();
+      const orderAmount = Number(document.getElementById('order-amount').value);
+
+      const alertContainer = document.getElementById('post-alert');
+      const submitBtn = document.getElementById('add-submit-btn');
+
+      const payload = {
+        "order_id": orderId,
+        "user_id": userId,
+        "name": userName,
+        "order": productName,
+        "money": orderAmount
+      };
+
+      const postUrl = "https://nvnhex3e.roamerhost.com/webhook/6d5fc545-5566-48bd-9499-ecff19a53cf2";
+
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = `
+        <svg style="animation: spin 1s linear infinite; width: 20px; height: 20px;" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 12a8 8 0 018-8v8H4z" />
+        </svg>
+        發送中...
+      `;
+      alertContainer.innerHTML = '';
+
+      try {
+        const response = await fetch(postUrl, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(payload)
+        });
+
+        if (response.ok) {
+          alertContainer.innerHTML = `
+            <div class="alert-card success">
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" style="width: 24px; height: 24px;">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <span>訂單新增成功！資料已成功送出至伺服器。</span>
+            </div>
+          `;
+          document.getElementById('add-order-form').reset();
+        } else {
+          throw new Error(`伺服器回應錯誤 (Status: ${response.status})`);
+        }
+      } catch (error) {
+        console.error("POST Error:", error);
+        alertContainer.innerHTML = `
+          <div class="alert-card error">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" style="width: 24px; height: 24px;">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+            </svg>
+            <div>
+              <strong>新增失敗或受到 CORS 跨來源限制：</strong><br>
+              請確認網路連線或伺服器 Webhook 設定。
+            </div>
+          </div>
+        `;
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = `
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876L5.999 12zm0 0h7.5" />
+          </svg>
+          新增訂單資料
+        `;
+      }
+    }
+
+    // 處理修改訂單 (POST Webhook: 6d5fc545-5566-48bd-9499-ecff19a53cf2)
+    async function handleEditOrder(event) {
+      event.preventDefault();
+
+      const orderId = document.getElementById('edit-order-id').value.trim();
+      const userId = document.getElementById('edit-user-id').value.trim();
+      const userName = document.getElementById('edit-user-name').value.trim();
+      const productName = document.getElementById('edit-product-name').value.trim();
+      const orderAmount = Number(document.getElementById('edit-order-amount').value);
+
+      const alertContainer = document.getElementById('edit-post-alert');
+      const submitBtn = document.getElementById('edit-submit-btn');
+
+      const payload = {
+        "order_id": orderId,
+        "user_id": userId,
+        "name": userName,
+        "order": productName,
+        "money": orderAmount
+      };
+
+      const postUrl = "https://nvnhex3e.roamerhost.com/webhook/6d5fc545-5566-48bd-9499-ecff19a53cf2";
+
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = `
+        <svg style="animation: spin 1s linear infinite; width: 20px; height: 20px;" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 12a8 8 0 018-8v8H4z" />
+        </svg>
+        更新中...
+      `;
+      alertContainer.innerHTML = '';
+
+      try {
+        const response = await fetch(postUrl, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(payload)
+        });
+
+        if (response.ok) {
+          alertContainer.innerHTML = `
+            <div class="alert-card success">
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" style="width: 24px; height: 24px;">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <span>訂單 (${orderId}) 修改成功！更新資料已送出。</span>
+            </div>
+          `;
+        } else {
+          throw new Error(`伺服器回應錯誤 (Status: ${response.status})`);
+        }
+      } catch (error) {
+        console.error("EDIT POST Error:", error);
+        alertContainer.innerHTML = `
+          <div class="alert-card error">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" style="width: 24px; height: 24px;">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+            </svg>
+            <div>
+              <strong>修改失敗或受到 CORS 跨來源限制：</strong><br>
+              請確認網路連線或伺服器 Webhook 設定。
+            </div>
+          </div>
+        `;
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = `
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10" />
+          </svg>
+          確認送出修改
+        `;
+      }
+    }
+
+    // 處理刪除訂單 (Webhook: 87ce3243-e767-4634-abab-b9329172ebe7)
+    async function handleDeleteOrder(event) {
+      event.preventDefault();
+
+      const orderId = document.getElementById('delete-order-id').value.trim();
+      const alertContainer = document.getElementById('delete-post-alert');
+      const submitBtn = document.getElementById('delete-submit-btn');
+
+      if (!confirm(`確定要刪除訂單編號 [ ${orderId} ] 嗎？此動作無法復原。`)) {
+        return;
+      }
+
+      const payload = {
+        "order_id": orderId
+      };
+
+      const deleteUrl = "https://nvnhex3e.roamerhost.com/webhook/87ce3243-e767-4634-abab-b9329172ebe7";
+
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = `
+        <svg style="animation: spin 1s linear infinite; width: 20px; height: 20px;" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 12a8 8 0 018-8v8H4z" />
+        </svg>
+        刪除中...
+      `;
+      alertContainer.innerHTML = '';
+
+      try {
+        const response = await fetch(deleteUrl, {
+          method: 'DELETE',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(payload)
+        });
+
+        if (response.ok) {
+          alertContainer.innerHTML = `
+            <div class="alert-card success">
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" style="width: 24px; height: 24px;">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <span>訂單 (${orderId}) 已成功提出刪除請求！</span>
+            </div>
+          `;
+          document.getElementById('delete-order-form').reset();
+        } else {
+          throw new Error(`伺服器回應錯誤 (Status: ${response.status})`);
+        }
+      } catch (error) {
+        console.error("DELETE Error:", error);
+        alertContainer.innerHTML = `
+          <div class="alert-card error">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" style="width: 24px; height: 24px;">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+            </svg>
+            <div>
+              <strong>刪除失敗或受到 CORS 跨來源限制：</strong><br>
+              請確認網路連線或伺服器 Webhook 設定。
+            </div>
+          </div>
+        `;
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = `
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
+          </svg>
+          確認刪除該訂單
+        `;
+      }
+    }
+
+    // 渲染骨架屏
+    function showSkeleton(container) {
+      container.innerHTML = `
+        <div class="skeleton-card">
+          <div class="skeleton-header">
+            <div class="skeleton-line" style="width: 150px; height: 24px;"></div>
+            <div class="skeleton-line" style="width: 80px; height: 24px; border-radius: 20px;"></div>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 15px;">
+            <div style="display: flex; gap: 20px; flex-wrap: wrap;">
+              <div style="flex: 1; min-width: 150px;">
+                <div class="skeleton-line" style="width: 60px; height: 14px; margin-bottom: 8px;"></div>
+                <div class="skeleton-line" style="width: 100px; height: 20px;"></div>
+              </div>
+              <div style="flex: 1; min-width: 150px;">
+                <div class="skeleton-line" style="width: 60px; height: 14px; margin-bottom: 8px;"></div>
+                <div class="skeleton-line" style="width: 120px; height: 20px;"></div>
+              </div>
+              <div style="flex: 1; min-width: 150px;">
+                <div class="skeleton-line" style="width: 60px; height: 14px; margin-bottom: 8px;"></div>
+                <div class="skeleton-line" style="width: 80px; height: 26px;"></div>
+              </div>
+            </div>
+            <div>
+              <div class="skeleton-line" style="width: 80px; height: 14px; margin-bottom: 8px;"></div>
+              <div class="skeleton-line" style="width: 100%; height: 20px;"></div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // 渲染查詢到的訂單卡片
+    function renderOrders(data, container) {
+      container.innerHTML = '';
+
+      if (!data || data.length === 0) {
+        container.innerHTML = `
+          <div class="empty-state">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+            </svg>
+            <p>查無訂單資料。</p>
+          </div>
+        `;
+        return;
+      }
+
+      const orderList = Array.isArray(data) ? data : [data];
+
+      orderList.forEach((orderItem, index) => {
+        const orderId = orderItem["order_id"] || orderItem["訂單 ID"] || orderItem["訂單id"] || "N/A";
+        const memberId = orderItem["user_id"] || orderItem["會員 ID"] || orderItem["人員ID"] || "N/A";
+        const name = orderItem["name"] || orderItem["姓名"] || orderItem["人員姓名"] || "N/A";
+        const product = orderItem["order"] || orderItem["購買商品"] || "N/A";
+        const category = orderItem["分類"] || "未分類";
+        const amount = orderItem["money"] !== undefined ? orderItem["money"] : (orderItem["金額"] !== undefined ? orderItem["金額"] : (orderItem["購買金額"] !== undefined ? orderItem["購買金額"] : 0));
+        const audit = orderItem["審核"] || "";
+
+        const card = document.createElement('div');
+        card.className = 'order-card';
+        card.style.animationDelay = `${index * 0.08}s`;
+
+        const auditBadgeHtml = audit 
+          ? `<span class="audit-badge">${audit}</span>` 
+          : `<span class="audit-badge pending">待審核</span>`;
+
+        const categoryClass = getCategoryClass(category);
+
+        // 安全轉義單引號
+        const safeOrderId = String(orderId).replace(/'/g, "\\'");
+        const safeMemberId = String(memberId).replace(/'/g, "\\'");
+        const safeName = String(name).replace(/'/g, "\\'");
+        const safeProduct = String(product).replace(/'/g, "\\'");
+
+        card.innerHTML = `
+          <div class="order-header">
+            <div class="order-id-badge">
+              <span class="label">訂單編號</span>
+              <span class="order-id-value">${orderId}</span>
+            </div>
+            <div class="status-group" style="align-items: center; gap: 6px;">
+              <span class="badge ${categoryClass}">${category}</span>
+              ${auditBadgeHtml}
+              <button onclick="populateEditForm('${safeOrderId}', '${safeMemberId}', '${safeName}', '${safeProduct}', ${amount})" style="background: rgba(99, 102, 241, 0.2); border: 1px solid rgba(99, 102, 241, 0.4); color: #a5b4fc; padding: 4px 8px; border-radius: 8px; cursor: pointer; font-size: 0.8rem; font-weight: 500; display: inline-flex; align-items: center; gap: 4px; transition: all 0.2s ease;">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" style="width: 14px; height: 14px;">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10" />
+                </svg>
+                修改
+              </button>
+              <button onclick="populateDeleteForm('${safeOrderId}')" style="background: rgba(239, 68, 68, 0.2); border: 1px solid rgba(239, 68, 68, 0.4); color: #fca5a5; padding: 4px 8px; border-radius: 8px; cursor: pointer; font-size: 0.8rem; font-weight: 500; display: inline-flex; align-items: center; gap: 4px; transition: all 0.2s ease;">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" style="width: 14px; height: 14px;">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
+                </svg>
+                刪除
+              </button>
+            </div>
+          </div>
+          <div class="order-body">
+            <div class="info-item">
+              <span class="info-label">會員名稱 (ID)</span>
+              <span class="info-value">${name} (ID: ${memberId})</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">實付金額</span>
+              <span class="info-value amount">${Number(amount).toLocaleString()}</span>
+            </div>
+            <div class="info-item full-width">
+              <span class="info-label">購買商品</span>
+              <span class="info-value" style="color: #6366f1;">${product}</span>
+            </div>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    // 顯示錯誤卡片 (特別是引導處理 CORS)
+    function showErrorCard(error, userId, container) {
+      container.innerHTML = `
+        <div class="error-card">
+          <h3>
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" style="width: 24px; height: 24px;">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
+            </svg>
+            跨來源連線受限 (CORS) 或網路錯誤
+          </h3>
+          <p>
+            在本地打開 HTML 檔案（使用 <code>file://</code> 協議）時，瀏覽器通常會出於安全考量阻擋直接對外發送的 API 請求（CORS 限制）。<br>
+            這代表您的 n8n Webhook 運作正常，但瀏覽器阻擋了前端讀取。
+          </p>
+          <p>
+            <strong>解決方法：</strong><br>
+            1. 您可以在上方開關中啟用<strong>「測試模擬資料」</strong>來觀看介面效果。<br>
+            2. 或者使用 CORS 擴充套件，或將此網頁部署於與 n8n Webhook 同網域的伺服器上。
+          </p>
+          <button class="fallback-btn" onclick="enableMockAndSearch('${userId}')">
+            啟用模擬資料並再次查詢 (會員: ${userId || '全部'})
+          </button>
+        </div>
+      `;
+    }
+
+    function enableMockAndSearch(userId) {
+      document.getElementById('mock-toggle').checked = true;
+      document.getElementById('user-id-input').value = userId;
+      // 觸發搜尋
+      const form = document.getElementById('search-form');
+      const event = new Event('submit', { 'cancelable': true });
+      form.dispatchEvent(event);
+    }
+  </script>
+</body>
+</html>
